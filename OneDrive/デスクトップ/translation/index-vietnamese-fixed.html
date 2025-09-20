@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ベトナム語対応 音声翻訳アプリ</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 20px;
+            margin: 0;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            max-width: 900px;
+            width: 100%;
+            margin-top: 20px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+        }
+        .debug-panel {
+            background: #f0f8ff;
+            border: 2px solid #4CAF50;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        .debug-panel h3 {
+            margin: 0 0 10px 0;
+            color: #333;
+        }
+        .voice-test {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 10px;
+            margin: 10px 0;
+        }
+        .test-btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+        .test-btn:hover {
+            background: #bbdefb;
+        }
+        .language-selector {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .language-selector label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+            color: #555;
+        }
+        .language-selector select {
+            padding: 10px 20px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 16px;
+            background: white;
+            cursor: pointer;
+        }
+        .main-controls {
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            padding: 20px 40px;
+            border: none;
+            border-radius: 50px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 200px;
+        }
+        .start-btn {
+            background: linear-gradient(45deg, #4CAF50, #45a049);
+            color: white;
+        }
+        .stop-translate-btn {
+            background: linear-gradient(45deg, #FF5722, #E64A19);
+            color: white;
+        }
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+        }
+        .btn:disabled {
+            background: #ccc !important;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+        .status {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .status div {
+            margin: 8px 0;
+            font-weight: bold;
+        }
+        #status {
+            color: #666;
+            font-size: 18px;
+        }
+        #voiceStatus {
+            color: #2196F3;
+            font-size: 14px;
+        }
+        .translation-area {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        .input-section, .output-section {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+        }
+        .text-display {
+            background: white;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            padding: 20px;
+            min-height: 120px;
+            font-size: 16px;
+            line-height: 1.5;
+            color: #333;
+            word-wrap: break-word;
+        }
+        .text-display.active {
+            border-color: #4CAF50;
+            background: #f0fff0;
+        }
+        .audio-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 10px;
+        }
+        .audio-btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            background: #4CAF50;
+            color: white;
+        }
+        .volume-control {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .volume-control input {
+            width: 60px;
+        }
+        .history {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        .history-item {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-left: 4px solid #667eea;
+        }
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            border: 1px solid #f44336;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            text-align: center;
+        }
+        .success {
+            background: #e8f5e8;
+            color: #2e7d32;
+            border: 1px solid #4CAF50;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 15px 0;
+            text-align: center;
+        }
+        @media (max-width: 768px) {
+            .translation-area, .voice-test {
+                grid-template-columns: 1fr;
+            }
+            .main-controls {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🇻🇳 ベトナム語対応 音声翻訳</h1>
+
+        <!-- デバッグパネル -->
+        <div class="debug-panel">
+            <h3>🔧 音声エンジンテスト</h3>
+            <div class="voice-test">
+                <button class="test-btn" onclick="testJapaneseVoice()">🇯🇵 日本語テスト</button>
+                <button class="test-btn" onclick="testEnglishVoice()">🇺🇸 英語テスト</button>
+                <button class="test-btn" onclick="testVietnameseVoice()">🇻🇳 ベトナム語テスト</button>
+            </div>
+            <div class="voice-test">
+                <button class="test-btn" onclick="listAvailableVoices()">利用可能音声一覧</button>
+                <button class="test-btn" onclick="testFallbackVoice()">代替音声テスト</button>
+                <button class="test-btn" onclick="downloadVietnameseText()">音声ダウンロード</button>
+            </div>
+            <div id="voiceInfo" style="font-size: 12px; margin-top: 10px; color: #666;"></div>
+        </div>
+
+        <div class="language-selector">
+            <label>翻訳モード:</label>
+            <select id="languageMode">
+                <option value="ja-en">日本語 ⇔ 英語</option>
+                <option value="ja-vi">日本語 ⇔ ベトナム語</option>
+            </select>
+        </div>
+
+        <div class="main-controls">
+            <button id="startBtn" class="btn start-btn" onclick="startRecording()">🎤 録音開始</button>
+            <button id="stopTranslateBtn" class="btn stop-translate-btn" onclick="stopAndTranslate()" disabled>⏹️ 停止＆翻訳</button>
+        </div>
+
+        <div class="status">
+            <div id="status">待機中...</div>
+            <div id="voiceStatus">音声エンジン: 確認中...</div>
+        </div>
+
+        <div class="translation-area">
+            <div class="input-section">
+                <h3>音声認識結果</h3>
+                <div id="inputText" class="text-display">ここに音声認識結果が表示されます</div>
+                <div class="audio-controls">
+                    <button class="audio-btn" onclick="speakInput()">🔊 再生</button>
+                    <div class="volume-control">
+                        <label>音量:</label>
+                        <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="0.8">
+                    </div>
+                </div>
+            </div>
+
+            <div class="output-section">
+                <h3>翻訳結果</h3>
+                <div id="outputText" class="text-display">ここに翻訳結果が表示されます</div>
+                <div class="audio-controls">
+                    <button class="audio-btn" onclick="speakOutput()">🔊 再生</button>
+                    <button class="audio-btn" onclick="downloadAudio()">💾 保存</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="history">
+            <h3>翻訳履歴</h3>
+            <div id="history"></div>
+        </div>
+    </div>
+
+    <script>
+        class VietnameseVoiceTranslator {
+            constructor() {
+                this.recognition = null;
+                this.synthesis = window.speechSynthesis;
+                this.isListening = false;
+                this.currentMode = 'ja-vi';
+                this.availableVoices = [];
+                this.currentInputText = '';
+                this.currentOutputText = '';
+                this.currentOutputLang = '';
+
+                this.initElements();
+                this.initSpeechRecognition();
+                this.loadVoices();
+                this.bindEvents();
+            }
+
+            initElements() {
+                this.startBtn = document.getElementById('startBtn');
+                this.stopTranslateBtn = document.getElementById('stopTranslateBtn');
+                this.languageMode = document.getElementById('languageMode');
+                this.status = document.getElementById('status');
+                this.voiceStatus = document.getElementById('voiceStatus');
+                this.inputText = document.getElementById('inputText');
+                this.outputText = document.getElementById('outputText');
+                this.history = document.getElementById('history');
+                this.volumeSlider = document.getElementById('volumeSlider');
+                this.voiceInfo = document.getElementById('voiceInfo');
+            }
+
+            bindEvents() {
+                this.languageMode.addEventListener('change', (e) => {
+                    this.currentMode = e.target.value;
+                });
+
+                // 音声合成の音声リスト更新イベント
+                this.synthesis.onvoiceschanged = () => {
+                    this.loadVoices();
+                };
+            }
+
+            loadVoices() {
+                this.availableVoices = this.synthesis.getVoices();
+                console.log('利用可能な音声:', this.availableVoices);
+
+                // ベトナム語音声の確認
+                const vietnameseVoices = this.availableVoices.filter(voice =>
+                    voice.lang.includes('vi') || voice.lang.includes('VN')
+                );
+
+                const englishVoices = this.availableVoices.filter(voice =>
+                    voice.lang.includes('en')
+                );
+
+                const japaneseVoices = this.availableVoices.filter(voice =>
+                    voice.lang.includes('ja')
+                );
+
+                let statusText = `日本語: ${japaneseVoices.length}個, 英語: ${englishVoices.length}個, ベトナム語: ${vietnameseVoices.length}個`;
+
+                if (vietnameseVoices.length === 0) {
+                    statusText += ' ⚠️ ベトナム語音声なし';
+                }
+
+                this.voiceStatus.textContent = statusText;
+
+                // 詳細情報表示
+                this.updateVoiceInfo();
+            }
+
+            updateVoiceInfo() {
+                const vietnameseVoices = this.availableVoices.filter(voice =>
+                    voice.lang.includes('vi') || voice.lang.includes('VN')
+                );
+
+                let info = '';
+                if (vietnameseVoices.length > 0) {
+                    info = 'ベトナム語音声: ' + vietnameseVoices.map(v => v.name).join(', ');
+                } else {
+                    info = '⚠️ ベトナム語音声が見つかりません。代替手段を使用します。';
+                }
+
+                this.voiceInfo.textContent = info;
+            }
+
+            initSpeechRecognition() {
+                if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                    this.showError('このブラウザは音声認識をサポートしていません');
+                    return;
+                }
+
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                this.recognition = new SpeechRecognition();
+
+                this.recognition.continuous = true;
+                this.recognition.interimResults = true;
+                this.recognition.lang = 'ja-JP';
+
+                this.recognition.onstart = () => {
+                    this.isListening = true;
+                    this.status.textContent = '🎤 聞いています...';
+                    this.startBtn.disabled = true;
+                    this.stopTranslateBtn.disabled = false;
+                };
+
+                this.recognition.onresult = (event) => {
+                    let finalTranscript = '';
+
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        if (event.results[i].isFinal) {
+                            finalTranscript += event.results[i][0].transcript;
+                        }
+                    }
+
+                    if (finalTranscript) {
+                        this.inputText.textContent = finalTranscript;
+                        this.currentInputText = finalTranscript;
+                    }
+                };
+
+                this.recognition.onerror = (event) => {
+                    console.error('音声認識エラー:', event.error);
+                    this.showError('音声認識エラー: ' + event.error);
+                    this.resetState();
+                };
+
+                this.recognition.onend = () => {
+                    // 自動で処理は行わない
+                };
+            }
+
+            startRecording() {
+                if (!this.recognition) {
+                    this.showError('音声認識が利用できません');
+                    return;
+                }
+
+                try {
+                    this.recognition.start();
+                } catch (error) {
+                    this.showError('録音開始エラー: ' + error.message);
+                }
+            }
+
+            async stopAndTranslate() {
+                if (!this.isListening) return;
+
+                this.isListening = false;
+                this.recognition.stop();
+                this.status.textContent = '🔄 翻訳中...';
+
+                setTimeout(async () => {
+                    const text = this.currentInputText.trim();
+                    if (text && text !== 'ここに音声認識結果が表示されます') {
+                        await this.translateText(text);
+                    } else {
+                        this.showError('音声が認識されませんでした');
+                    }
+                    this.resetState();
+                }, 500);
+            }
+
+            async translateText(text) {
+                if (!text.trim()) return;
+
+                try {
+                    // 言語検出
+                    const isJapanese = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(text);
+                    const isVietnamese = /[àáâãèéêìíòóôõùúýăđĩũơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(text);
+
+                    let sourceLang, targetLang, voiceLang;
+
+                    if (this.currentMode === 'ja-en') {
+                        if (isJapanese) {
+                            sourceLang = 'ja'; targetLang = 'en'; voiceLang = 'en';
+                        } else {
+                            sourceLang = 'en'; targetLang = 'ja'; voiceLang = 'ja';
+                        }
+                    } else if (this.currentMode === 'ja-vi') {
+                        if (isJapanese) {
+                            sourceLang = 'ja'; targetLang = 'vi'; voiceLang = 'vi';
+                        } else {
+                            sourceLang = 'vi'; targetLang = 'ja'; voiceLang = 'ja';
+                        }
+                    }
+
+                    // 翻訳API呼び出し
+                    const apiUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${sourceLang}|${targetLang}`;
+                    const response = await fetch(apiUrl);
+                    const data = await response.json();
+
+                    if (data.responseStatus === 200) {
+                        const translation = data.responseData.translatedText;
+                        this.outputText.textContent = translation;
+                        this.outputText.classList.add('active');
+                        this.currentOutputText = translation;
+                        this.currentOutputLang = voiceLang;
+
+                        // 音声出力（改善されたベトナム語対応）
+                        await this.speakTextAdvanced(translation, voiceLang);
+
+                        this.addToHistory(text, translation, `${sourceLang} → ${targetLang}`);
+                        this.status.textContent = '✅ 翻訳完了';
+
+                        setTimeout(() => {
+                            this.outputText.classList.remove('active');
+                        }, 2000);
+
+                    } else {
+                        throw new Error('翻訳APIエラー');
+                    }
+
+                } catch (error) {
+                    console.error('翻訳エラー:', error);
+                    this.showError('翻訳に失敗しました');
+                }
+            }
+
+            async speakTextAdvanced(text, lang) {
+                if (this.synthesis.speaking) {
+                    this.synthesis.cancel();
+                }
+
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.volume = parseFloat(this.volumeSlider.value);
+                utterance.rate = 0.9;
+                utterance.pitch = 1.0;
+
+                // 言語別の音声設定
+                if (lang === 'vi') {
+                    // ベトナム語の処理
+                    const vietnameseVoices = this.availableVoices.filter(voice =>
+                        voice.lang.includes('vi') || voice.lang.includes('VN')
+                    );
+
+                    if (vietnameseVoices.length > 0) {
+                        // ベトナム語音声が利用可能
+                        utterance.voice = vietnameseVoices[0];
+                        utterance.lang = vietnameseVoices[0].lang;
+                        console.log('ベトナム語音声使用:', vietnameseVoices[0].name);
+                    } else {
+                        // フォールバック処理
+                        console.log('ベトナム語音声なし、代替手段を使用');
+
+                        // 1. 英語音声でベトナム語を読み上げ（英語っぽい発音）
+                        const englishVoices = this.availableVoices.filter(voice =>
+                            voice.lang.includes('en-US')
+                        );
+
+                        if (englishVoices.length > 0) {
+                            utterance.voice = englishVoices[0];
+                            utterance.lang = 'en-US';
+                            utterance.rate = 0.7; // ゆっくり
+                            console.log('英語音声でベトナム語を発音:', englishVoices[0].name);
+                        } else {
+                            // 2. デフォルト音声
+                            utterance.lang = 'en-US';
+                            console.log('デフォルト音声を使用');
+                        }
+
+                        // ユーザーに通知
+                        this.showWarning('ベトナム語音声が利用できません。代替音声で再生します。');
+                    }
+
+                } else if (lang === 'ja') {
+                    // 日本語
+                    const japaneseVoices = this.availableVoices.filter(voice =>
+                        voice.lang.includes('ja')
+                    );
+                    if (japaneseVoices.length > 0) {
+                        utterance.voice = japaneseVoices[0];
+                        utterance.lang = 'ja-JP';
+                    } else {
+                        utterance.lang = 'ja-JP';
+                    }
+
+                } else if (lang === 'en') {
+                    // 英語
+                    const englishVoices = this.availableVoices.filter(voice =>
+                        voice.lang.includes('en')
+                    );
+                    if (englishVoices.length > 0) {
+                        utterance.voice = englishVoices[0];
+                        utterance.lang = 'en-US';
+                    } else {
+                        utterance.lang = 'en-US';
+                    }
+                }
+
+                utterance.onerror = (event) => {
+                    console.error('音声合成エラー:', event.error);
+                    this.showError('音声出力エラー: ' + event.error);
+                };
+
+                utterance.onend = () => {
+                    console.log('音声再生完了');
+                };
+
+                this.synthesis.speak(utterance);
+            }
+
+            // テスト関数群
+            testJapaneseVoice() {
+                this.speakTextAdvanced('こんにちは、日本語のテストです', 'ja');
+            }
+
+            testEnglishVoice() {
+                this.speakTextAdvanced('Hello, this is an English test', 'en');
+            }
+
+            testVietnameseVoice() {
+                this.speakTextAdvanced('Xin chào, đây là bài kiểm tra tiếng Việt', 'vi');
+            }
+
+            testFallbackVoice() {
+                // ベトナム語フォールバックテスト
+                this.speakTextAdvanced('Cảm ơn bạn rất nhiều', 'vi');
+            }
+
+            listAvailableVoices() {
+                console.log('=== 利用可能な音声一覧 ===');
+                this.availableVoices.forEach((voice, index) => {
+                    console.log(`${index + 1}. ${voice.name} (${voice.lang}) - ${voice.default ? 'デフォルト' : ''}`);
+                });
+
+                // 情報をアラートで表示
+                const voiceList = this.availableVoices.map(voice =>
+                    `${voice.name} (${voice.lang})`
+                ).join('\n');
+
+                alert(`利用可能な音声:\n\n${voiceList}`);
+            }
+
+            downloadVietnameseText() {
+                // ベトナム語音声ファイルのダウンロード提案
+                const text = `ベトナム語音声が利用できない場合の解決策:
+
+1. Chromeの言語設定でベトナム語を追加
+2. Windows設定で「ベトナム語音声パック」をインストール
+3. オンライン音声サービスの利用
+
+現在のテキスト: ${this.currentOutputText}`;
+
+                const blob = new Blob([text], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'vietnamese_voice_help.txt';
+                a.click();
+            }
+
+            speakInput() {
+                if (this.currentInputText) {
+                    this.speakTextAdvanced(this.currentInputText, 'ja');
+                }
+            }
+
+            speakOutput() {
+                if (this.currentOutputText) {
+                    this.speakTextAdvanced(this.currentOutputText, this.currentOutputLang);
+                }
+            }
+
+            downloadAudio() {
+                if (!this.currentOutputText) {
+                    this.showError('翻訳結果がありません');
+                    return;
+                }
+
+                // 音声ファイルの代わりにテキストファイルをダウンロード
+                const content = `翻訳結果: ${this.currentOutputText}
+言語: ${this.currentOutputLang}
+時刻: ${new Date().toLocaleString()}
+
+※ 音声ファイルの保存は技術的制限により、テキストファイルで提供しています。`;
+
+                const blob = new Blob([content], { type: 'text/plain' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `translation_${Date.now()}.txt`;
+                a.click();
+            }
+
+            resetState() {
+                this.isListening = false;
+                this.startBtn.disabled = false;
+                this.stopTranslateBtn.disabled = true;
+                this.status.textContent = '待機中...';
+            }
+
+            addToHistory(original, translated, direction) {
+                const historyItem = {
+                    original,
+                    translated,
+                    direction,
+                    timestamp: new Date().toLocaleString('ja-JP')
+                };
+
+                let history = JSON.parse(localStorage.getItem('vietnameseTranslationHistory') || '[]');
+                history.unshift(historyItem);
+                history = history.slice(0, 20);
+                localStorage.setItem('vietnameseTranslationHistory', JSON.stringify(history));
+
+                this.renderHistory();
+            }
+
+            renderHistory() {
+                const history = JSON.parse(localStorage.getItem('vietnameseTranslationHistory') || '[]');
+
+                if (history.length === 0) {
+                    this.history.innerHTML = '<div style="text-align: center; color: #999;">履歴はありません</div>';
+                    return;
+                }
+
+                this.history.innerHTML = history.map(item => `
+                    <div class="history-item">
+                        <div class="original" style="font-weight: bold; margin-bottom: 5px;">${this.escapeHtml(item.original)}</div>
+                        <div class="translated" style="color: #666; margin-bottom: 5px;">${this.escapeHtml(item.translated)}</div>
+                        <div class="timestamp" style="font-size: 12px; color: #999; text-align: right;">${item.timestamp} (${item.direction})</div>
+                    </div>
+                `).join('');
+            }
+
+            showError(message) {
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'error';
+                errorDiv.textContent = message;
+                document.querySelector('.container').insertBefore(errorDiv, document.querySelector('.language-selector'));
+                setTimeout(() => errorDiv.remove(), 5000);
+            }
+
+            showWarning(message) {
+                const warningDiv = document.createElement('div');
+                warningDiv.className = 'error';
+                warningDiv.style.background = '#fff3cd';
+                warningDiv.style.color = '#856404';
+                warningDiv.style.borderColor = '#ffc107';
+                warningDiv.textContent = '⚠️ ' + message;
+                document.querySelector('.container').insertBefore(warningDiv, document.querySelector('.language-selector'));
+                setTimeout(() => warningDiv.remove(), 4000);
+            }
+
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+
+        // グローバル関数
+        let translator;
+
+        function startRecording() {
+            translator.startRecording();
+        }
+
+        function stopAndTranslate() {
+            translator.stopAndTranslate();
+        }
+
+        function testJapaneseVoice() {
+            translator.testJapaneseVoice();
+        }
+
+        function testEnglishVoice() {
+            translator.testEnglishVoice();
+        }
+
+        function testVietnameseVoice() {
+            translator.testVietnameseVoice();
+        }
+
+        function testFallbackVoice() {
+            translator.testFallbackVoice();
+        }
+
+        function listAvailableVoices() {
+            translator.listAvailableVoices();
+        }
+
+        function downloadVietnameseText() {
+            translator.downloadVietnameseText();
+        }
+
+        function speakInput() {
+            translator.speakInput();
+        }
+
+        function speakOutput() {
+            translator.speakOutput();
+        }
+
+        function downloadAudio() {
+            translator.downloadAudio();
+        }
+
+        // 初期化
+        window.addEventListener('load', () => {
+            translator = new VietnameseVoiceTranslator();
+        });
+    </script>
+</body>
+</html>

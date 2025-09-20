@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>リアルタイム音声翻訳アプリ</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 リアルタイム音声翻訳</h1>
+
+        <div class="language-selector">
+            <label>翻訳モード:</label>
+            <select id="languageMode">
+                <option value="ja-en">日本語 ⇔ 英語</option>
+                <option value="ja-vi">日本語 ⇔ ベトナム語</option>
+            </select>
+        </div>
+
+        <div class="controls">
+            <button id="startBtn" class="btn start-btn">🎤 開始</button>
+            <button id="stopBtn" class="btn stop-btn" disabled>⏹️ 停止</button>
+            <button id="clearBtn" class="btn clear-btn">🗑️ クリア</button>
+        </div>
+
+        <div class="status">
+            <div id="status">待機中...</div>
+            <div id="currentLanguage">認識言語: 日本語</div>
+        </div>
+
+        <div class="translation-area">
+            <div class="input-section">
+                <h3>入力</h3>
+                <div id="inputText" class="text-display">ここに音声認識結果が表示されます</div>
+            </div>
+
+            <div class="output-section">
+                <h3>翻訳結果</h3>
+                <div id="outputText" class="text-display">ここに翻訳結果が表示されます</div>
+            </div>
+        </div>
+
+        <div class="history">
+            <h3>履歴</h3>
+            <div id="history" class="history-list"></div>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>

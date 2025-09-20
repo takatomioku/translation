@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>高精度リアルタイム音声翻訳アプリ (Whisper版)</title>
+    <link rel="stylesheet" href="style-whisper.css">
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 高精度音声翻訳 (Whisper版)</h1>
+
+        <!-- API設定パネル -->
+        <div class="api-settings" id="apiSettings">
+            <h3>🔑 API設定</h3>
+            <div class="api-input">
+                <label for="apiKey">OpenAI APIキー:</label>
+                <input type="password" id="apiKey" placeholder="sk-...">
+                <button id="saveApiKey" class="btn save-btn">保存</button>
+                <button id="toggleApiKey" class="btn toggle-btn">👁️</button>
+            </div>
+            <div class="api-status" id="apiStatus">APIキーが設定されていません</div>
+        </div>
+
+        <!-- 認識エンジン選択 -->
+        <div class="engine-selector">
+            <label>音声認識エンジン:</label>
+            <select id="engineMode">
+                <option value="whisper">OpenAI Whisper (高精度)</option>
+                <option value="webspeech">Web Speech API (標準)</option>
+            </select>
+        </div>
+
+        <div class="language-selector">
+            <label>翻訳モード:</label>
+            <select id="languageMode">
+                <option value="ja-en">日本語 ⇔ 英語</option>
+                <option value="ja-vi">日本語 ⇔ ベトナム語</option>
+            </select>
+        </div>
+
+        <div class="controls">
+            <button id="startBtn" class="btn start-btn">🎤 録音開始</button>
+            <button id="stopBtn" class="btn stop-btn" disabled>⏹️ 録音停止</button>
+            <button id="processBtn" class="btn process-btn" disabled>🚀 音声認識・翻訳</button>
+            <button id="clearBtn" class="btn clear-btn">🗑️ クリア</button>
+        </div>
+
+        <div class="status">
+            <div id="status">待機中...</div>
+            <div id="currentLanguage">認識言語: 自動検出</div>
+            <div id="recordingTime">録音時間: 0秒</div>
+        </div>
+
+        <!-- 音声波形表示 -->
+        <div class="audio-visualizer">
+            <canvas id="audioCanvas" width="800" height="100"></canvas>
+        </div>
+
+        <div class="translation-area">
+            <div class="input-section">
+                <h3>音声認識結果</h3>
+                <div id="inputText" class="text-display">ここに音声認識結果が表示されます</div>
+                <div class="recognition-confidence">
+                    <span>認識精度: </span>
+                    <span id="confidence">--</span>
+                </div>
+            </div>
+
+            <div class="output-section">
+                <h3>翻訳結果</h3>
+                <div id="outputText" class="text-display">ここに翻訳結果が表示されます</div>
+                <div class="translation-info">
+                    <span id="translationDirection">--</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 比較モード -->
+        <div class="comparison-mode" id="comparisonMode" style="display: none;">
+            <h3>🔍 認識精度比較</h3>
+            <div class="comparison-results">
+                <div class="comparison-item">
+                    <h4>Whisper</h4>
+                    <div id="whisperResult" class="comparison-text">--</div>
+                    <div class="comparison-score">精度: <span id="whisperScore">--</span></div>
+                </div>
+                <div class="comparison-item">
+                    <h4>Web Speech API</h4>
+                    <div id="webSpeechResult" class="comparison-text">--</div>
+                    <div class="comparison-score">精度: <span id="webSpeechScore">--</span></div>
+                </div>
+            </div>
+            <button id="toggleComparison" class="btn comparison-btn">比較モード切替</button>
+        </div>
+
+        <div class="history">
+            <h3>履歴</h3>
+            <div class="history-controls">
+                <button id="exportHistory" class="btn export-btn">📁 履歴エクスポート</button>
+                <button id="importHistory" class="btn import-btn">📂 履歴インポート</button>
+                <input type="file" id="importFile" accept=".json" style="display: none;">
+            </div>
+            <div id="history" class="history-list"></div>
+        </div>
+    </div>
+
+    <script src="script-whisper.js"></script>
+</body>
+</html>

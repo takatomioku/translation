@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>シンプル音声翻訳テスト</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f0f0f0;
+        }
+        .container {
+            background: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        button {
+            padding: 15px 30px;
+            margin: 10px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .start { background: #4CAF50; color: white; }
+        .stop { background: #f44336; color: white; }
+        .test { background: #2196F3; color: white; }
+        .result {
+            margin: 20px 0;
+            padding: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            min-height: 50px;
+            background: #f9f9f9;
+        }
+        .error { background: #ffebee; border-color: #f44336; color: #c62828; }
+        .success { background: #e8f5e8; border-color: #4CAF50; color: #2e7d32; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎤 シンプル音声翻訳テスト</h1>
+
+        <div>
+            <button onclick="testMicrophone()" class="test">1. マイクテスト</button>
+            <button onclick="testSpeechRecognition()" class="test">2. 音声認識テスト</button>
+            <button onclick="testTranslation()" class="test">3. 翻訳テスト</button>
+            <button onclick="testSpeech()" class="test">4. 音声合成テスト</button>
+        </div>
+
+        <div>
+            <button onclick="startRecognition()" class="start">🎤 開始</button>
+            <button onclick="stopRecognition()" class="stop">⏹️ 停止</button>
+        </div>
+
+        <div id="status">待機中...</div>
+        <div id="result" class="result">結果がここに表示されます</div>
+        <div id="translation" class="result">翻訳結果がここに表示されます</div>
+    </div>
+
+    <script>
+        let recognition = null;
+        let isListening = false;
+
+        // 初期化
+        function init() {
+            console.log('アプリを初期化中...');
+
+            // Web Speech API対応チェック
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                showError('このブラウザは音声認識をサポートしていません');
+                return;
+            }
+
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'ja-JP';
+
+            recognition.onstart = () => {
+                console.log('音声認識開始');
+                document.getElementById('status').textContent = '聞いています...';
+                isListening = true;
+            };
+
+            recognition.onresult = (event) => {
+                console.log('音声認識結果:', event);
+                let finalTranscript = '';
+
+                for (let i = event.resultIndex; i < event.results.length; i++) {
+                    if (event.results[i].isFinal) {
+                        finalTranscript += event.results[i][0].transcript;
+                    }
+                }
+
+                if (finalTranscript) {
+                    document.getElementById('result').textContent = finalTranscript;
+                    translateText(finalTranscript);
+                }
+            };
+
+            recognition.onerror = (event) => {
+                console.error('音声認識エラー:', event.error);
+                showError('音声認識エラー: ' + event.error);
+            };
+
+            recognition.onend = () => {
+                console.log('音声認識終了');
+                document.getElementById('status').textContent = '停止しました';
+                isListening = false;
+            };
+
+            showSuccess('初期化完了');
+        }
+
+        // マイクテスト
+        async function testMicrophone() {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                stream.getTracks().forEach(track => track.stop());
+                showSuccess('マイクアクセス: OK');
+            } catch (error) {
+                showError('マイクアクセス: NG - ' + error.message);
+            }
+        }
+
+        // 音声認識テスト
+        function testSpeechRecognition() {
+            if (!recognition) {
+                showError('音声認識が初期化されていません');
+                return;
+            }
+            showSuccess('音声認識: 利用可能');
+        }
+
+        // 翻訳テスト
+        async function testTranslation() {
+            try {
+                const result = await translateText('こんにちは');
+                showSuccess('翻訳API: OK');
+            } catch (error) {
+                showError('翻訳API: NG - ' + error.message);
+            }
+        }
+
+        // 音声合成テスト
+        function testSpeech() {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance('テストです');
+                speechSynthesis.speak(utterance);
+                showSuccess('音声合成: OK');
+            } else {
+                showError('音声合成: 利用できません');
+            }
+        }
+
+        // 音声認識開始
+        function startRecognition() {
+            if (!recognition) {
+                showError('音声認識が初期化されていません');
+                return;
+            }
+
+            if (isListening) {
+                showError('既に録音中です');
+                return;
+            }
+
+            try {
+                recognition.start();
+            } catch (error) {
+                showError('開始エラー: ' + error.message);
+            }
+        }
+
+        // 音声認識停止
+        function stopRecognition() {
+            if (recognition && isListening) {
+                recognition.stop();
+            }
+        }
+
+        // 翻訳実行
+        async function translateText(text) {
+            if (!text.trim()) return;
+
+            try {
+                document.getElementById('status').textContent = '翻訳中...';
+
+                // 日本語かどうか判定
+                const isJapanese = /[\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FAF]/.test(text);
+                const sourceLang = isJapanese ? 'ja' : 'en';
+                const targetLang = isJapanese ? 'en' : 'ja';
+
+                const apiUrl = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=${sourceLang}|${targetLang}`;
+
+                const response = await fetch(apiUrl);
+                const data = await response.json();
+
+                if (data.responseStatus === 200) {
+                    const translation = data.responseData.translatedText;
+                    document.getElementById('translation').textContent = translation;
+
+                    // 音声出力
+                    const utterance = new SpeechSynthesisUtterance(translation);
+                    utterance.lang = targetLang === 'ja' ? 'ja-JP' : 'en-US';
+                    speechSynthesis.speak(utterance);
+
+                    document.getElementById('status').textContent = '翻訳完了';
+                    return translation;
+                } else {
+                    throw new Error('翻訳APIエラー');
+                }
+            } catch (error) {
+                showError('翻訳エラー: ' + error.message);
+                throw error;
+            }
+        }
+
+        // エラー表示
+        function showError(message) {
+            console.error(message);
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = 'error';
+            setTimeout(() => status.className = '', 3000);
+        }
+
+        // 成功表示
+        function showSuccess(message) {
+            console.log(message);
+            const status = document.getElementById('status');
+            status.textContent = message;
+            status.className = 'success';
+            setTimeout(() => status.className = '', 3000);
+        }
+
+        // ページ読み込み時に初期化
+        window.addEventListener('load', init);
+    </script>
+</body>
+</html>
